@@ -104,9 +104,9 @@ button{font:inherit;color:inherit}
 .cell .num{font-family:var(--body);font-size:17px;font-weight:700;color:var(--ink);line-height:1}
 .cell.today .num{color:var(--mint600)}
 .cell .bar{width:3px;height:28px;border-radius:2px;background:var(--ink100);flex:none}
-.cell .row{display:flex;gap:8px;align-items:flex-start;min-width:0}
-.cft{margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:6px}
-.cell .ttl{font-family:var(--body);font-size:13.5px;font-weight:400;color:var(--ink);line-height:1.25;min-width:0;text-wrap:balance}
+.cell .row{display:flex;gap:8px;align-items:flex-start;min-width:0;flex:1 1 auto}
+.cft{display:block;padding-top:5px}
+.cell .ttl{font-family:var(--body);font-size:13.5px;font-weight:400;color:var(--ink);line-height:1.25;min-width:0;white-space:nowrap}
 .cell .ttl b{font-weight:700}
 .ttl .td,.disp .td{display:inline-block}
 .cell .sub{font-family:var(--mono);font-size:10px;color:var(--ink400);letter-spacing:.01em;margin-top:4px;line-height:1.5}
@@ -618,8 +618,8 @@ function render(){
         var s = x.s, id = x.id, isDone = x.isDone, canDrag = !x.extra;
         var c = document.createElement("button"); c.type = "button";
         c.className = "cell press" + (isDone?" done":"") + (sel===id?" sel":"") + (canDrag?" drag":"");
-        c.innerHTML = '<div class="row"><span class="bar" style="background:'+(s.z ? 'var(--z'+s.z+')' : 'var(--ink100)')+'"></span><div style="min-width:0;flex:1"><div class="ttl">'+tHtml(s)+'</div><div class="sub">'+String(s.sub||s.type||'').split('|').map(function(l){ return '<span>'+l+'</span>'; }).join('')+'</div></div></div>' +
-          '<div class="cft">' + (estLabel(s, x) ? '<span class="km tnum">≈ '+estLabel(s, x)+(s.showDist && s.km ? ' · '+fmtKm(s.km[0],s.km[1]) : '')+'</span>' : (s.km ? '<span class="km tnum">'+fmtKm(s.km[0],s.km[1])+'</span>' : '<span></span>')) + '<input class="chk" type="checkbox" id="'+id.replace(/:/g,'-')+'" aria-label="Done: '+tText(s)+'"'+(isDone?" checked":"")+((s.done||x.extra)?" disabled":"")+'></div>';
+        c.innerHTML = '<div class="row"><span class="bar" style="background:'+(s.z ? 'var(--z'+s.z+')' : 'var(--ink100)')+'"></span><div class="main" style="min-width:0;flex:1"><div class="ttl">'+tHtml(s)+'</div><div class="sub">'+String(s.sub||s.type||'').split('|').map(function(l){ return '<span>'+l+'</span>'; }).join('')+'</div>' + (estLabel(s, x) ? '<div class="cft"><span class="km tnum">≈ '+estLabel(s, x)+(s.showDist && s.km ? ' · '+fmtKm(s.km[0],s.km[1]) : '')+'</span></div>' : (s.km ? '<div class="cft"><span class="km tnum">'+fmtKm(s.km[0],s.km[1])+'</span></div>' : '')) + '</div></div>' +
+          '<input class="chk" type="checkbox" id="'+id.replace(/:/g,'-')+'" aria-label="Done: '+tText(s)+'"'+(isDone?" checked":"")+((s.done||x.extra)?" disabled":"")+'>';
         var k2 = c.querySelector(".chk");
         k2.addEventListener("click", function(ev){ ev.stopPropagation(); }); k2.addEventListener("pointerdown", function(ev){ ev.stopPropagation(); });
         k2.addEventListener("change", function(){ ticks[id] = k2.checked; save({tick:id}); render(); });
