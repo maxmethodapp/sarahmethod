@@ -413,9 +413,9 @@ var PLAN = [
     { day:"TUE", rest:true },
     { day:"WED", rest:true },
     { day:"THU", rest:true },
-    { day:"FRI", z:4, type:"Threshold", kind:"Fast reps", title:"5 × 1 km", sub:"5 × 1 km @ 4:00–4:07|top Z4 / bottom Z5|300–400 m walk-jog recovery", km:[9.8,9.8], min:47,
-      steps:[[2,"Warm-up","2 km","Z2 · 5:07–5:50",11],[4,"Rep","1 km","4:00–4:07",4,{reps:5, rec:[1,"Walk-jog","350 m","easy",2]}],[1,"Cool-down","1 km","Z1 · 5:50–7:00",6]],
-      note:"Reps at the Z4/Z5 line — a touch faster than 10k pace. Even across all five, strong and controlled. Full 300–400 m walk or jog between." },
+    { day:"FRI", z:4, type:"Threshold", kind:"Fast reps", title:"5 × 1 km", sub:"5 × 1 km @ 4:00–4:07|top Z4 / bottom Z5|300–400 m walk-jog recovery", km:[10.2,10.2], min:51, showDist:true,
+      steps:[[1,"Warm-up","10 min","Z1 · 5:50–7:00",10],[4,"Rep","1 km","4:00–4:07",4,{reps:5, rec:[1,"Walk / jog","350 m","Z1 · 5:50–7:00",2]}],[1,"Warm-down","10 min","Z1 · 5:50–7:00",10]],
+      note:"10 min easy warm-up and warm-down either side. Reps at the Z4/Z5 line — a touch faster than 10k pace. Even across all five, strong and controlled. Full 300–400 m walk or jog between." },
     { day:"SAT", rest:true },
     { day:"SUN", z:1, type:"Easy", kind:"Easy", title:"5 km", sub:"5 km @ 5:50–7:00", km:[5,5], min:30,
       steps:[[1,"Easy","5 km","Z1 · 5:50–7:00",30]], note:"Easy." }
@@ -426,9 +426,9 @@ var PLAN = [
       steps:[[2,"Bike","45 min","easy spin",45]], note:"First indoor bike session. Keep it easy and steady — just time on the pedals. Change the duration to suit." },
     { day:"WED", z:1, type:"Easy", kind:"Easy", title:"5 km", sub:"5 km @ 5:50–7:00", km:[5,5], min:30,
       steps:[[1,"Easy","5 km","Z1 · 5:50–7:00",30]], note:"Easy." },
-    { day:"THU", z:5, type:"VO2", kind:"VO2", title:"6 × 600 m", sub:"6 × 600 m @ 3:50–4:00|Z5|300 m jog recovery", km:[8.4,8.4], min:43,
-      steps:[[2,"Warm-up","2 km","Z2 · 5:07–5:50",11],[5,"Rep","600 m","3:50–4:00",2.4,{reps:6, rec:[1,"Jog","300 m","Z1 · 5:50–7:00",2]}],[1,"Cool-down","1 km","Z1 · 5:50–7:00",6]],
-      note:"Hard Z5 reps. Quick but in control — hit the same pace on every rep. Jog the 300 m recovery." },
+    { day:"THU", z:5, type:"VO2", kind:"VO2", title:"6 × 600 m", sub:"6 × 600 m @ 3:50–4:00|Z5|300 m jog recovery", km:[8.8,8.8], min:45, showDist:true,
+      steps:[[1,"Warm-up","10 min","Z1 · 5:50–7:00",10],[5,"Rep","600 m","3:50–4:00",2.4,{reps:6, rec:[1,"Jog","300 m","Z1 · 5:50–7:00",2]}],[1,"Warm-down","10 min","Z1 · 5:50–7:00",10]],
+      note:"10 min easy warm-up and warm-down either side. Hard Z5 reps — quick but in control, hit the same pace on every rep. Jog the 300 m recovery." },
     { day:"FRI", z:1, type:"Easy", kind:"Easy", title:"5 km", sub:"5 km @ 5:50–7:00", km:[5,5], min:30,
       steps:[[1,"Easy","5 km","Z1 · 5:50–7:00",30]], note:"Easy." },
     { day:"SAT", rest:true },
@@ -619,7 +619,7 @@ function render(){
         var c = document.createElement("button"); c.type = "button";
         c.className = "cell press" + (isDone?" done":"") + (sel===id?" sel":"") + (canDrag?" drag":"");
         c.innerHTML = '<div class="row"><span class="bar" style="background:'+(s.z ? 'var(--z'+s.z+')' : 'var(--ink100)')+'"></span><div style="min-width:0;flex:1"><div class="ttl">'+tHtml(s)+'</div><div class="sub">'+String(s.sub||s.type||'').split('|').map(function(l){ return '<span>'+l+'</span>'; }).join('')+'</div></div></div>' +
-          '<div class="cft">' + (estLabel(s, x) ? '<span class="km tnum">≈ '+estLabel(s, x)+'</span>' : (s.km ? '<span class="km tnum">'+fmtKm(s.km[0],s.km[1])+'</span>' : '<span></span>')) + '<input class="chk" type="checkbox" id="'+id.replace(/:/g,'-')+'" aria-label="Done: '+tText(s)+'"'+(isDone?" checked":"")+((s.done||x.extra)?" disabled":"")+'></div>';
+          '<div class="cft">' + (estLabel(s, x) ? '<span class="km tnum">≈ '+estLabel(s, x)+(s.showDist && s.km ? ' · '+fmtKm(s.km[0],s.km[1]) : '')+'</span>' : (s.km ? '<span class="km tnum">'+fmtKm(s.km[0],s.km[1])+'</span>' : '<span></span>')) + '<input class="chk" type="checkbox" id="'+id.replace(/:/g,'-')+'" aria-label="Done: '+tText(s)+'"'+(isDone?" checked":"")+((s.done||x.extra)?" disabled":"")+'></div>';
         var k2 = c.querySelector(".chk");
         k2.addEventListener("click", function(ev){ ev.stopPropagation(); }); k2.addEventListener("pointerdown", function(ev){ ev.stopPropagation(); });
         k2.addEventListener("change", function(){ ticks[id] = k2.checked; save({tick:id}); render(); });
