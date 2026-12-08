@@ -113,6 +113,7 @@ button{font:inherit;color:inherit}
 .cell .sub span{display:block;overflow-wrap:anywhere}
 .cell.rest .ttl,.cell.tbc .ttl{color:var(--ink400);font-weight:500}
 .cell .km{font-family:var(--mono);font-size:10px;color:var(--ink400);letter-spacing:.02em}
+.cell .act .km{color:var(--mint600)}
 .cell.done .ttl{color:var(--ink400)}
 .cell.done .bar{background:var(--mint)!important}
 .chk{appearance:none;width:20px;height:20px;border:1.5px solid var(--ink200);border-radius:50%;margin:0;cursor:pointer;position:relative;background:var(--bone);flex:none}
@@ -314,7 +315,7 @@ button{font:inherit;color:inherit}
     <div class="znote">Paces are min/km. Efforts under ~90 s go by feel. Trail and hills: feel, not pace.</div>
   </div>
 
-  <div class="foot"><span class="lbl">Coached by Mex · METHOD.</span><span><span class="sync" id="sync">Syncing…</span> · <button type="button" class="signout" id="signout">Sign out</button></span></div>
+  <div class="foot"><span class="lbl">Coached by Mex · METHOD.</span><span><span class="sync" id="sync">Syncing…</span> · <button type="button" class="signout" id="strava">Connect Strava</button> · <button type="button" class="signout" id="signout">Sign out</button></span></div>
 </div>
 
 
@@ -457,7 +458,8 @@ var ZN = {1:"Easy",2:"Aerobic endurance",3:"Tempo",4:"Threshold",5:"VO2",6:"Spee
 var ZH = {1:.22,2:.38,3:.6,4:.8,5:1,6:1};
 var SB_URL = "https://paoanyuhaolrumvgbhyq.supabase.co", SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBhb2FueXVoYW9scnVtdmdiaHlxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2Njk0MjksImV4cCI6MjEwODI0NTQyOX0.owLPE7nzvMNY4XbIbQD82ZOo63hskWZ1lUVRT2VhdXY";
 var KEY = "method-sarah-ticks", MKEY = "method-sarah-moves", AKEY = "method-sarah-auth";
-var ticks = {}, moves = {}, extras = [], sel = null, online = false;
+var STRAVA_CID = "231005", FN = SB_URL + "/functions/v1/", SKEY = "method-sarah-strava";
+var ticks = {}, moves = {}, extras = [], actuals = {}, sel = null, online = false;
 try { ticks = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
 try { moves = JSON.parse(localStorage.getItem(MKEY) || "{}") || {}; } catch (e) {}
 function saveLocal(){ try { localStorage.setItem(KEY, JSON.stringify(ticks)); localStorage.setItem(MKEY, JSON.stringify(moves)); } catch (e) {} }
@@ -476,7 +478,7 @@ function pull(){
       if (r.id.indexOf("tick:")===0) t[r.id.slice(5)] = !!r.done;
       else if (r.id.indexOf("move:")===0 && r.day) { var k = r.id.slice(5).split(":"); (m[k[0]] = m[k[0]] || {})[k[1]] = r.day; }
     });
-    ticks = t; moves = m; extras = res[1] || []; saveLocal(); setSync(true, "Synced"); render();
+    ticks = t; moves = m; extras = res[1] || []; saveLocal(); setSync(true, "Synced"); pullActuals().then(render);
   }).catch(function(){ setSync(false, "Offline · saved on this device"); });
 }
 function addExtra(row){
@@ -506,6 +508,14 @@ function save(changed){
   if (changed && changed.resetWeek != null) { Object.keys(changed.sis||{}).forEach(function(si){ rows.push({ id:"move:"+changed.resetWeek+":"+si, day:null, updated_at:new Date().toISOString() }); }); }
   if (rows.length) push(rows);
 }
+
+function actLine(a){ var p=[]; if(a.distance_km) p.push((+a.distance_km).toFixed(1)+" km"); if(a.moving_min) p.push(hms(a.moving_min*60)); if(a.avg_pace_s) p.push(paceStr(a.avg_pace_s)); if(a.avg_hr) p.push(Math.round(a.avg_hr)+" bpm"); return p.join(" \u00b7 "); }
+function pullActuals(){ return fetch(SB_URL + "/rest/v1/actuals?select=day,distance_km,moving_min,avg_pace_s,avg_hr,sport,name", { headers: sbHeaders() }).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(rows){ var a={}; (rows||[]).forEach(function(x){ a[x.day]=x; }); actuals=a; }).catch(function(){}); }
+function stravaConnected(){ try{ return localStorage.getItem(SKEY)==="1"; }catch(e){ return false; } }
+function stravaConnect(){ var redirect="https://sarahmethod.netlify.app/plan.html"; location.href="https://www.strava.com/oauth/authorize?client_id="+STRAVA_CID+"&redirect_uri="+encodeURIComponent(redirect)+"&response_type=code&approval_prompt=auto&scope=activity:read_all"; }
+function stravaExchange(code){ return ensureToken().then(function(){ return fetch(FN+"strava-connect",{method:"POST",headers:{"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({code:code})}); }).then(function(r){ return r.json(); }); }
+function stravaSync(){ setSync(false,"Syncing Strava\u2026"); return ensureToken().then(function(){ return fetch(FN+"strava-sync",{method:"POST",headers:{"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json"}}); }).then(function(r){ return r.json(); }).then(function(){ try{ localStorage.setItem(SKEY,"1"); }catch(e){} return pull(); }).catch(function(){ setSync(false,"Strava sync failed"); }); }
+function wireStrava(){ var b=document.getElementById("strava"); if(!b) return; b.textContent=stravaConnected()?"Sync Strava":"Connect Strava"; b.onclick=function(){ stravaConnected()?stravaSync():stravaConnect(); }; }
 
 // ---- auth helpers (shared by / and /plan) ----
 var session = null;
@@ -553,7 +563,7 @@ function placed(){
   PLAN.forEach(function(w, wi){ w.sessions.forEach(function(s, si){
     if (s.rest || s.tbc) return;
     var date = effectiveDate(wi, si, s), ds = ymd(date), id = "w"+wi+"s"+si;
-    (byDate[ds] = byDate[ds] || []).push({ s:s, wi:wi, si:si, id:id, date:date, dateStr:ds, dow:DAYS[(date.getDay()+6)%7], isDone: !!(s.done || ticks[id]) });
+    (byDate[ds] = byDate[ds] || []).push({ s:s, wi:wi, si:si, id:id, date:date, dateStr:ds, dow:DAYS[(date.getDay()+6)%7], isDone: !!(s.done || ticks[id] || actuals[ds]) });
   }); });
   extras.forEach(function(e){ var es = extraSession(e), date = d(e.day), ds = e.day; (byDate[ds] = byDate[ds] || []).push({ s:es, wi:-1, si:"x"+e.id, id:"x:"+e.id, date:date, dateStr:ds, dow:DAYS[(date.getDay()+6)%7], isDone:true, extra:true }); });
   return byDate;
@@ -619,7 +629,7 @@ function render(){
         var s = x.s, id = x.id, isDone = x.isDone, canDrag = !x.extra;
         var c = document.createElement("button"); c.type = "button";
         c.className = "cell press" + (isDone?" done":"") + (sel===id?" sel":"") + (canDrag?" drag":"");
-        c.innerHTML = '<div class="row"><span class="bar" style="background:'+(s.z ? 'var(--z'+s.z+')' : 'var(--ink100)')+'"></span><div class="main" style="min-width:0;flex:1"><div class="ttl">'+tHtml(s)+'</div><div class="sub">'+String(s.sub||s.type||'').split('|').map(function(l){ return '<span>'+l+'</span>'; }).join('')+'</div>' + (estLabel(s, x) ? '<div class="cft"><span class="km tnum">≈ '+estLabel(s, x)+(s.showDist && s.km ? ' · '+fmtKm(s.km[0],s.km[1]) : '')+'</span></div>' : (s.km ? '<div class="cft"><span class="km tnum">'+fmtKm(s.km[0],s.km[1])+'</span></div>' : '')) + '</div></div>' +
+        c.innerHTML = '<div class="row"><span class="bar" style="background:'+(s.z ? 'var(--z'+s.z+')' : 'var(--ink100)')+'"></span><div class="main" style="min-width:0;flex:1"><div class="ttl">'+tHtml(s)+'</div><div class="sub">'+String(s.sub||s.type||'').split('|').map(function(l){ return '<span>'+l+'</span>'; }).join('')+'</div>' + (estLabel(s, x) ? '<div class="cft"><span class="km tnum">≈ '+estLabel(s, x)+(s.showDist && s.km ? ' · '+fmtKm(s.km[0],s.km[1]) : '')+'</span></div>' : (s.km ? '<div class="cft"><span class="km tnum">'+fmtKm(s.km[0],s.km[1])+'</span></div>' : '')) + (actuals[x.dateStr] ? '<div class="act"><span class="km tnum">✓ '+actLine(actuals[x.dateStr])+'</span></div>' : '') + '</div></div>' +
           '<input class="chk" type="checkbox" id="'+id.replace(/:/g,'-')+'" aria-label="Done: '+tText(s)+'"'+(isDone?" checked":"")+((s.done||x.extra)?" disabled":"")+'>';
         var k2 = c.querySelector(".chk");
         k2.addEventListener("click", function(ev){ ev.stopPropagation(); }); k2.addEventListener("pointerdown", function(ev){ ev.stopPropagation(); });
@@ -828,7 +838,11 @@ function drawLoad(byDate, weeks){
   if (cur) document.getElementById("load-sub").innerHTML = cur.any ? ("This week <b>" + (cur.lo===cur.hi?cur.lo.toFixed(1):cur.lo.toFixed(1)+"–"+cur.hi.toFixed(1)) + " km</b> · " + fmtMin(cur.min)) : "This week · nothing planned yet";
 }
 var pollTimer = null;
-function openApp(){ document.getElementById("app").hidden = false; render(); pull(); if (!pollTimer) pollTimer = setInterval(pull, 60000); }
+function openApp(){ document.getElementById("app").hidden = false; render(); wireStrava();
+  var m = location.search.match(/[?&]code=([^&]+)/);
+  if (m) { history.replaceState({}, "", location.pathname); try{ localStorage.setItem(SKEY,"1"); }catch(e){} stravaExchange(decodeURIComponent(m[1])).then(stravaSync); }
+  else { pull(); }
+  if (!pollTimer) pollTimer = setInterval(pull, 60000); }
 function showGate(){ location.replace("/"); }
 
 document.getElementById("signout").addEventListener("click", signOut);
