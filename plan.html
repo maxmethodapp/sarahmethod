@@ -113,7 +113,9 @@ button{font:inherit;color:inherit}
 .cell .sub span{display:block;overflow-wrap:anywhere}
 .cell.rest .ttl,.cell.tbc .ttl{color:var(--ink400);font-weight:500}
 .cell .km{font-family:var(--mono);font-size:10px;color:var(--ink400);letter-spacing:.02em}
+.cell .act{display:block;text-decoration:none;padding-top:3px}
 .cell .act .km{color:var(--mint600)}
+.cell .act .go{display:block;width:fit-content;margin-top:5px;font-family:var(--body);font-size:11px;font-weight:600;color:var(--mint700);background:var(--mint100);border-radius:999px;padding:3px 9px}
 .cell.done .ttl{color:var(--ink400)}
 .cell.done .bar{background:var(--mint)!important}
 .chk{appearance:none;width:20px;height:20px;border:1.5px solid var(--ink200);border-radius:50%;margin:0;cursor:pointer;position:relative;background:var(--bone);flex:none}
@@ -629,7 +631,7 @@ function render(){
         var s = x.s, id = x.id, isDone = x.isDone, canDrag = !x.extra;
         var c = document.createElement("button"); c.type = "button";
         c.className = "cell press" + (isDone?" done":"") + (sel===id?" sel":"") + (canDrag?" drag":"");
-        c.innerHTML = '<div class="row"><span class="bar" style="background:'+(s.z ? 'var(--z'+s.z+')' : 'var(--ink100)')+'"></span><div class="main" style="min-width:0;flex:1"><div class="ttl">'+tHtml(s)+'</div><div class="sub">'+String(s.sub||s.type||'').split('|').map(function(l){ return '<span>'+l+'</span>'; }).join('')+'</div>' + (estLabel(s, x) ? '<div class="cft"><span class="km tnum">≈ '+estLabel(s, x)+(s.showDist && s.km ? ' · '+fmtKm(s.km[0],s.km[1]) : '')+'</span></div>' : (s.km ? '<div class="cft"><span class="km tnum">'+fmtKm(s.km[0],s.km[1])+'</span></div>' : '')) + (actuals[x.dateStr] ? '<div class="act"><span class="km tnum">✓ '+actLine(actuals[x.dateStr])+'</span></div>' : '') + '</div></div>' +
+        c.innerHTML = '<div class="row"><span class="bar" style="background:'+(s.z ? 'var(--z'+s.z+')' : 'var(--ink100)')+'"></span><div class="main" style="min-width:0;flex:1"><div class="ttl">'+tHtml(s)+'</div><div class="sub">'+String(s.sub||s.type||'').split('|').map(function(l){ return '<span>'+l+'</span>'; }).join('')+'</div>' + (estLabel(s, x) ? '<div class="cft"><span class="km tnum">≈ '+estLabel(s, x)+(s.showDist && s.km ? ' · '+fmtKm(s.km[0],s.km[1]) : '')+'</span></div>' : (s.km ? '<div class="cft"><span class="km tnum">'+fmtKm(s.km[0],s.km[1])+'</span></div>' : '')) + (actuals[x.dateStr] ? '<a class="act" href="/analysis.html#d-'+x.dateStr+'" onclick="event.stopPropagation()"><span class="km tnum">✓ '+actLine(actuals[x.dateStr])+'</span><span class="go">Analysis ›</span></a>' : '') + '</div></div>' +
           '<input class="chk" type="checkbox" id="'+id.replace(/:/g,'-')+'" aria-label="Done: '+tText(s)+'"'+(isDone?" checked":"")+((s.done||x.extra)?" disabled":"")+'>';
         var k2 = c.querySelector(".chk");
         k2.addEventListener("click", function(ev){ ev.stopPropagation(); }); k2.addEventListener("pointerdown", function(ev){ ev.stopPropagation(); });
@@ -778,7 +780,7 @@ function detail(q){
     '<div class="profwrap"><div class="prof">'+prof+'</div></div>' +
     '<div class="blocks">'+blocks+'</div>' +
     (x.extra ? '' : '<div class="mv"><span class="lbl">Move to</span>' + DAYS.map(function(dd, i){ var ds = ymd(addDays(wkStart, i)); return '<button type="button" class="pk'+(dd===x.dow?" on":"")+'" data-d="'+ds+'">'+dd.slice(0,1)+dd.slice(1).toLowerCase()+'</button>'; }).join('') + '<label class="mvdate"><span>Other date</span><input type="date" id="mvdate" value="'+ymd(date)+'" min="'+PLAN[0].start+'" max="'+RACE+'"></label></div>') +
-    '<div class="ft">' + (x.extra ? '<button type="button" id="del" class="danger">'+icon('close',18,'#9E4631')+'Delete run</button>' : s.done ? '<div class="on">'+icon('complete',18,'#2E8A75')+'Logged run</div>' : '<button type="button" id="tog" class="'+(isDone?'on':'')+'">'+icon('complete',18,isDone?'#2E8A75':'#2A2E2D')+(isDone?'Logged · tap to undo':'Log as done')+'</button>') + '<button type="button" id="closep">'+icon('close',18,'#2A2E2D')+'Close</button></div>';
+    '<div class="ft">' + (x.extra ? '<button type="button" id="del" class="danger">'+icon('close',18,'#9E4631')+'Delete run</button>' : s.done ? '<div class="on">'+icon('complete',18,'#2E8A75')+'Logged run</div>' : '<button type="button" id="tog" class="'+(isDone?'on':'')+'">'+icon('complete',18,isDone?'#2E8A75':'#2A2E2D')+(isDone?'Logged · tap to undo':'Log as done')+'</button>') + (actuals[x.dateStr] ? '<a href="/analysis.html#d-'+x.dateStr+'" style="text-decoration:none">'+icon('load',18,'#2A2E2D')+'Analysis</a>' : '') + '<button type="button" id="closep">'+icon('close',18,'#2A2E2D')+'Close</button></div>';
   box.querySelectorAll(".pk").forEach(function(b){ b.addEventListener("click", function(){ var ds = b.getAttribute("data-d"); moves[wi] = moves[wi] || {}; moves[wi][x.si] = ds; save({move:wi+":"+x.si, day:ds}); render(); }); });
   var mvd = box.querySelector("#mvdate"); if (mvd) mvd.addEventListener("change", function(){ var ds = mvd.value; if (!ds || ds === x.dateStr) return; moves[wi] = moves[wi] || {}; moves[wi][x.si] = ds; var wk = allWeeks(); for (var i = 0; i < wk.length; i++) if (ymd(wk[i].start) <= ds && ymd(wk[i].end) >= ds) viewWeek = i; save({move:wi+":"+x.si, day:ds}); render(); });
   var tog = box.querySelector("#tog"); if (tog) tog.addEventListener("click", function(){ ticks[id] = !isDone; keepCal(); save({tick:id}); render(); });

@@ -42,6 +42,7 @@ a{color:var(--mint600);text-decoration:none}
 .log{display:flex;flex-direction:column}
 .act{display:flex;gap:11px;align-items:center;padding:11px 0;border-top:1px solid var(--ink100)}
 .act:first-child{border-top:0}
+.act.hit{background:var(--mint100);border-radius:12px;border-top-color:transparent;padding-left:10px;padding-right:10px;margin:0 -10px}
 .dot{width:8px;height:8px;border-radius:50%;flex:none}
 .act .main{flex:1;min-width:0}
 .act .nm{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -143,7 +144,7 @@ function render(rows){
     var dd=d(a.day), datel=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][(dd.getDay()+6)%7]+" "+dd.getDate()+" "+MON[dd.getMonth()];
     var stat=[]; if(a.distance_km) stat.push((+a.distance_km).toFixed(1)+" km"); if(a.moving_min) stat.push(hms(a.moving_min*60)); if(a.avg_pace_s) stat.push(paceStr(a.avg_pace_s)+"/km");
     var hr=a.avg_hr?'<span class="hr">'+Math.round(a.avg_hr)+' bpm</span>':'';
-    return '<div class="act"><span class="dot" style="background:'+(ZC[a.sport]||'var(--ink300)')+'"></span>'+
+    return '<div class="act" id="d-'+a.day+'"><span class="dot" style="background:'+(ZC[a.sport]||'var(--ink300)')+'"></span>'+
       '<div class="main"><div class="nm">'+(a.name||sportLabel(a.sport))+'</div><div class="dt">'+datel+' · '+sportLabel(a.sport)+'</div></div>'+
       '<div class="stat">'+stat.join(" · ")+(hr?'<br>'+hr:'')+'</div></div>';
   }).join('');
@@ -156,7 +157,9 @@ function render(rows){
     '</div>'+
     '<div class="card"><h2>Weekly volume (km)</h2><div class="chart">'+bars+'</div></div>'+
     '<div class="card"><h2>Activities</h2><div class="log">'+log+'</div></div>';
+  focusHash();
 }
+function focusHash(){ var h=location.hash.slice(1); if(!h) return; var el=document.getElementById(h); if(!el) return; el.classList.add('hit'); setTimeout(function(){ el.scrollIntoView({block:'center'}); },60); }
 
 function load(){
   document.getElementById("gate").hidden=true;
