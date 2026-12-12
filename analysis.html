@@ -45,6 +45,7 @@ a{color:var(--mint600);text-decoration:none}
 .act{color:inherit}
 .chev{color:var(--ink300);font-size:18px;flex:none}
 .back{display:inline-block;font-size:12.5px;font-weight:600;margin-bottom:12px}
+.nav{display:flex;justify-content:space-between}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
 table.t{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
 table.t th{font-family:var(--body);font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink400);text-align:right;padding:0 0 7px}
@@ -87,8 +88,8 @@ svg.ln{width:100%;height:110px;display:block}
 <div class="wrap" id="app" hidden>
   <div class="top">
     <div>
-      <h1>Training analysis</h1>
-      <div class="sub" id="who">Sarah Allen · <a href="/plan.html">plan</a></div>
+      <h1>Run analysis</h1>
+      <div class="sub" id="who">Sarah Allen</div>
     </div>
     <div class="row2" style="justify-content:flex-end">
       <button class="btn" id="sync">Sync Strava</button>
@@ -142,34 +143,6 @@ function render(rows){
     var b=document.getElementById("sync2"); if(b) b.onclick=doSync;
     return;
   }
-  // summary (whole synced range)
-  var tk=0, tmin=0; rows.forEach(function(a){ tk+=(+a.distance_km||0); tmin+=(+a.moving_min||0); });
-  // weeks (last 8)
-  var byWeek={};
-  rows.forEach(function(a){ var wk=ymd(mondayOf(d(a.day))); (byWeek[wk]=byWeek[wk]||{km:0,min:0,n:0}); byWeek[wk].km+=(+a.distance_km||0); byWeek[wk].min+=(+a.moving_min||0); byWeek[wk].n++; });
-  var weeks=Object.keys(byWeek).sort().slice(-8);
-  var thisWk=ymd(mondayOf(new Date()));
-  var maxkm=Math.max.apply(null,weeks.map(function(w){return byWeek[w].km;}).concat([1]));
-  var bars=weeks.map(function(w){ var wd=byWeek[w], h=Math.round(6+wd.km/maxkm*86); var lbl=d(w).getDate()+" "+MON[d(w).getMonth()];
-    return '<div class="bar"><div class="km">'+wd.km.toFixed(0)+'</div><div class="col'+(w===thisWk?' now':'')+'" style="height:'+h+'px"></div><div class="wk">'+lbl+'</div></div>'; }).join('');
-
-  var log=rows.map(function(a){
-    var dd=d(a.day), datel=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][(dd.getDay()+6)%7]+" "+dd.getDate()+" "+MON[dd.getMonth()];
-    var stat=[]; if(a.distance_km) stat.push((+a.distance_km).toFixed(1)+" km"); if(a.moving_min) stat.push(hms(a.moving_min*60)); if(a.avg_pace_s) stat.push(paceStr(a.avg_pace_s)+"/km");
-    var hr=a.avg_hr?'<span class="hr">'+Math.round(a.avg_hr)+' bpm</span>':'';
-    return '<a class="act" href="#d-'+a.day+'"><span class="dot" style="background:'+(ZC[a.sport]||'var(--ink300)')+'"></span>'+
-      '<div class="main"><div class="nm">'+(a.name||sportLabel(a.sport))+'</div><div class="dt">'+datel+' · '+sportLabel(a.sport)+'</div></div>'+
-      '<div class="stat">'+stat.join(" · ")+(hr?'<br>'+hr:'')+'</div><span class="chev">›</span></a>';
-  }).join('');
-
-  body.innerHTML=
-    '<div class="tiles">'+
-      '<div class="tile"><div class="n tnum">'+rows.length+'</div><div class="l">activities</div></div>'+
-      '<div class="tile"><div class="n tnum">'+tk.toFixed(0)+'</div><div class="l">km total</div></div>'+
-      '<div class="tile"><div class="n tnum">'+Math.round(tmin/60)+'<span style="font-size:13px">h</span></div><div class="l">moving time</div></div>'+
-    '</div>'+
-    '<div class="card"><h2>Weekly volume (km)</h2><div class="chart">'+bars+'</div></div>'+
-    '<div class="card"><h2>Activities</h2><div class="log">'+log+'</div></div>';
 }
 
 var ROWS=[], DETAIL={};
@@ -177,7 +150,8 @@ function pace(v){ return v>0 ? paceStr(1000/v) : "–"; }
 function route(){
   var h=location.hash.slice(1), day=h.indexOf("d-")===0?h.slice(2):"";
   var row=day && ROWS.filter(function(r){ return r.day===day; })[0];
-  if(row){ openRun(row); window.scrollTo(0,0); } else { render(ROWS); setStatus(ROWS.length?("Last synced day: "+ROWS[0].day):""); }
+  if(!row && ROWS.length) row=ROWS[0];
+  if(row){ openRun(row); window.scrollTo(0,0); } else { render([]); }
 }
 window.addEventListener("hashchange",route);
 function fetchRun(day){
@@ -200,10 +174,12 @@ function smooth(a,k){ var o=[]; for(var i=0;i<a.length;i++){ var s=0,n=0; for(va
 function openRun(row){
   var body=document.getElementById("body"), dd=d(row.day);
   var datel=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][(dd.getDay()+6)%7]+" "+dd.getDate()+" "+MON[dd.getMonth()];
-  var head='<a class="back" href="#">‹ All activities</a><h1 style="margin-bottom:2px">'+(row.name||sportLabel(row.sport))+'</h1><div class="sub" style="margin-bottom:14px">'+datel+' · '+sportLabel(row.sport)+'</div>';
+  var i=ROWS.indexOf(row), older=ROWS[i+1], newer=ROWS[i-1];
+  var nav='<div class="nav"><a class="back" href="/plan.html">‹ Plan</a><span>'+(older?'<a class="back" href="#d-'+older.day+'">‹ Older</a>':'')+(newer?'<a class="back" href="#d-'+newer.day+'" style="margin-left:14px">Newer ›</a>':'')+'</span></div>';
+  var head=nav+'<h1 style="margin-bottom:2px">'+(row.name||sportLabel(row.sport))+'</h1><div class="sub" style="margin-bottom:14px">'+datel+' · '+sportLabel(row.sport)+'</div>';
   body.innerHTML=head+'<div class="card"><div class="empty"><p>Loading run…</p></div></div>';
   setStatus("");
-  fetchRun(row.day).then(function(j){ if(location.hash.slice(3)!==row.day) return; body.innerHTML=head+runHtml(j); })
+  fetchRun(row.day).then(function(j){ var cur=location.hash.slice(3); if(cur && cur!==row.day) return; body.innerHTML=head+runHtml(j); })
   .catch(function(e){ var m=e.message==="nofn" ? "The run detail function (strava-activity) isn’t deployed yet." : e.message==="not connected" ? "Strava isn’t connected — connect it on the plan page." : "Couldn’t load this run ("+e.message+").";
     body.innerHTML=head+'<div class="card"><div class="empty"><p>'+m+'</p></div></div>'; });
 }
