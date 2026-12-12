@@ -170,10 +170,10 @@ function doSync(){
   var btns=document.querySelectorAll("#sync,#sync2"); btns.forEach(function(b){b.disabled=true;});
   setStatus("Syncing Strava…");
   ensureToken().then(function(){
-    return fetch(FN+"strava-sync",{method:"POST",headers:{"apikey":STRAVA_PK,"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json"}});
+    return fetch(FN+"strava-sync",{method:"POST",headers:{"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json"}});
   }).then(function(r){ return r.json().catch(function(){return {};}); })
   .then(function(res){ try{ localStorage.setItem(SKEY,"1"); }catch(e){}
-    if(res && res.error){ setStatus("Sync error: "+res.error); btns.forEach(function(b){b.disabled=false;}); return; }
+    if(res && res.error){ setStatus(res.error==="not connected" ? "Strava isn't connected yet \u2014 open the plan page and tap Connect Strava." : "Sync error: "+res.error); btns.forEach(function(b){b.disabled=false;}); return; }
     return pullActuals().then(function(rows){ render(rows); setStatus((res&&res.synced!=null?res.synced+" days synced · ":"")+"up to date"); }); })
   .catch(function(){ setStatus("Sync failed — check she's connected on the plan page."); document.querySelectorAll("#sync,#sync2").forEach(function(b){b.disabled=false;}); });
 }

@@ -513,8 +513,8 @@ function actLine(a){ var p=[]; if(a.distance_km) p.push((+a.distance_km).toFixed
 function pullActuals(){ return fetch(SB_URL + "/rest/v1/actuals?select=day,distance_km,moving_min,avg_pace_s,avg_hr,sport,name", { headers: sbHeaders() }).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(rows){ var a={}; (rows||[]).forEach(function(x){ a[x.day]=x; }); actuals=a; }).catch(function(){}); }
 function stravaConnected(){ try{ return localStorage.getItem(SKEY)==="1"; }catch(e){ return false; } }
 function stravaConnect(){ var redirect="https://sarahmethod.netlify.app/plan.html"; location.href="https://www.strava.com/oauth/authorize?client_id="+STRAVA_CID+"&redirect_uri="+encodeURIComponent(redirect)+"&response_type=code&approval_prompt=auto&scope=activity:read_all"; }
-function stravaExchange(code){ return ensureToken().then(function(){ return fetch(FN+"strava-connect",{method:"POST",headers:{"apikey":STRAVA_PK,"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({code:code})}); }).then(function(r){ return r.json(); }); }
-function stravaSync(){ setSync(false,"Syncing Strava\u2026"); return ensureToken().then(function(){ return fetch(FN+"strava-sync",{method:"POST",headers:{"apikey":STRAVA_PK,"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json"}}); }).then(function(r){ return r.json(); }).then(function(){ try{ localStorage.setItem(SKEY,"1"); }catch(e){} return pull(); }).catch(function(){ setSync(false,"Strava sync failed"); }); }
+function stravaExchange(code){ return ensureToken().then(function(){ return fetch(FN+"strava-connect",{method:"POST",headers:{"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({code:code})}); }).then(function(r){ return r.json(); }); }
+function stravaSync(){ setSync(false,"Syncing Strava\u2026"); return ensureToken().then(function(){ return fetch(FN+"strava-sync",{method:"POST",headers:{"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json"}}); }).then(function(r){ return r.json(); }).then(function(res){ if(res&&res.error){ if(res.error==="not connected"){ try{ localStorage.removeItem(SKEY); }catch(e){} wireStrava(); setSync(false,"Strava not connected \u00b7 tap Connect Strava"); } else setSync(false,"Strava: "+res.error); return; } try{ localStorage.setItem(SKEY,"1"); }catch(e){} wireStrava(); return pull(); }).catch(function(){ setSync(false,"Strava sync failed"); }); }
 function wireStrava(){ var b=document.getElementById("strava"); if(!b) return; b.textContent=stravaConnected()?"Sync Strava":"Connect Strava"; b.onclick=function(){ stravaConnected()?stravaSync():stravaConnect(); }; }
 
 // ---- auth helpers (shared by / and /plan) ----
@@ -840,7 +840,7 @@ function drawLoad(byDate, weeks){
 var pollTimer = null;
 function openApp(){ document.getElementById("app").hidden = false; render(); wireStrava();
   var m = location.search.match(/[?&]code=([^&]+)/);
-  if (m) { history.replaceState({}, "", location.pathname); try{ localStorage.setItem(SKEY,"1"); }catch(e){} stravaExchange(decodeURIComponent(m[1])).then(stravaSync); }
+  if (m) { history.replaceState({}, "", location.pathname); setSync(false,"Connecting Strava\u2026"); stravaExchange(decodeURIComponent(m[1])).then(function(res){ if(res&&res.ok){ try{ localStorage.setItem(SKEY,"1"); }catch(e){} wireStrava(); return stravaSync(); } setSync(false,"Strava connect failed \u00b7 try again"); pull(); }).catch(function(){ setSync(false,"Strava connect failed \u00b7 try again"); pull(); }); }
   else { pull(); }
   if (!pollTimer) pollTimer = setInterval(pull, 60000); }
 function showGate(){ location.replace("/"); }
