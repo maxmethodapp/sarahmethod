@@ -63,7 +63,7 @@ button{font:inherit;color:inherit}
 .wtab.on{background:var(--ink);border-color:var(--ink)}
 .wtab.on b,.wtab.on small{color:var(--paper)}
 .wtab.over{box-shadow:inset 0 0 0 1.5px var(--mint);background:var(--mint100)}
-.mvdate{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.mvdate{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:1 1 100%}
 .mvdate span{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink400)}
 .mvdate input{font:inherit;font-size:12px;padding:5px 8px;border:1px solid var(--ink200);border-radius:999px;background:var(--bone);color:var(--ink)}
 .cal{padding:0;overflow:auto;max-height:76vh;position:relative;overscroll-behavior:contain}
@@ -193,7 +193,8 @@ button{font:inherit;color:inherit}
 .det .ft .on{color:var(--mint600)}
 .mv{padding:12px 18px 16px;border-top:1px solid var(--ink100);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .mv .lbl{font-size:9px;margin-right:4px}
-.mv .pk{font-family:var(--mono);font-size:10px;letter-spacing:.06em;padding:6px 10px;border:1px solid var(--ink200);background:var(--bone);color:var(--ink600);border-radius:999px;cursor:pointer}
+.mv .pks{display:flex;gap:4px;flex:1 1 0;min-width:0}
+.mv .pk{flex:1 1 0;min-width:0;text-align:center;font-family:var(--mono);font-size:10px;letter-spacing:.04em;padding:6px 0;border:1px solid var(--ink200);background:var(--bone);color:var(--ink600);border-radius:999px;cursor:pointer}
 .mv .pk.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .mv .pk:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 
@@ -779,7 +780,7 @@ function detail(q){
       '<div class="ic">'+icon(isDone?'complete':'run',21,isDone?'#2E8A75':'#15191A')+'</div></div>' +
     '<div class="profwrap"><div class="prof">'+prof+'</div></div>' +
     '<div class="blocks">'+blocks+'</div>' +
-    (x.extra ? '' : '<div class="mv"><span class="lbl">Move to</span>' + DAYS.map(function(dd, i){ var ds = ymd(addDays(wkStart, i)); return '<button type="button" class="pk'+(dd===x.dow?" on":"")+'" data-d="'+ds+'">'+dd.slice(0,1)+dd.slice(1).toLowerCase()+'</button>'; }).join('') + '<label class="mvdate"><span>Other date</span><input type="date" id="mvdate" value="'+ymd(date)+'" min="'+PLAN[0].start+'" max="'+RACE+'"></label></div>') +
+    (x.extra ? '' : '<div class="mv"><span class="lbl">Move to</span><div class="pks">' + DAYS.map(function(dd, i){ var ds = ymd(addDays(wkStart, i)); return '<button type="button" class="pk'+(dd===x.dow?" on":"")+'" data-d="'+ds+'">'+dd.slice(0,1)+dd.slice(1).toLowerCase()+'</button>'; }).join('') + '</div><label class="mvdate"><span>Other date</span><input type="date" id="mvdate" value="'+ymd(date)+'" min="'+PLAN[0].start+'" max="'+RACE+'"></label></div>') +
     '<div class="ft">' + (x.extra ? '<button type="button" id="del" class="danger">'+icon('close',18,'#9E4631')+'Delete run</button>' : s.done ? '<div class="on">'+icon('complete',18,'#2E8A75')+'Logged run</div>' : '<button type="button" id="tog" class="'+(isDone?'on':'')+'">'+icon('complete',18,isDone?'#2E8A75':'#2A2E2D')+(isDone?'Logged · tap to undo':'Log as done')+'</button>') + (actuals[x.dateStr] ? '<a href="/analysis.html#d-'+x.dateStr+'" style="text-decoration:none">'+icon('load',18,'#2A2E2D')+'Analysis</a>' : '') + '<button type="button" id="closep">'+icon('close',18,'#2A2E2D')+'Close</button></div>';
   box.querySelectorAll(".pk").forEach(function(b){ b.addEventListener("click", function(){ var ds = b.getAttribute("data-d"); moves[wi] = moves[wi] || {}; moves[wi][x.si] = ds; save({move:wi+":"+x.si, day:ds}); render(); }); });
   var mvd = box.querySelector("#mvdate"); if (mvd) mvd.addEventListener("change", function(){ var ds = mvd.value; if (!ds || ds === x.dateStr) return; moves[wi] = moves[wi] || {}; moves[wi][x.si] = ds; var wk = allWeeks(); for (var i = 0; i < wk.length; i++) if (ymd(wk[i].start) <= ds && ymd(wk[i].end) >= ds) viewWeek = i; save({move:wi+":"+x.si, day:ds}); render(); });

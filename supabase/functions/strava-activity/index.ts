@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
     const base = `https://www.strava.com/api/v3/activities/${act.strava_id}`;
     const [ar, sr] = await Promise.all([
       fetch(base, { headers: h }),
-      fetch(`${base}/streams?keys=distance,time,velocity_smooth,heartrate,altitude&key_by_type=true`, { headers: h }),
+      fetch(`${base}/streams?keys=distance,time,velocity_smooth,heartrate,altitude,cadence&key_by_type=true`, { headers: h }),
     ]);
     const a = await ar.json();
     if (!a || !a.id) return json({ error: "activity fetch failed", detail: a }, 400);
@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
           avg_speed: x.average_speed, avg_hr: x.average_heartrate ?? null, max_hr: x.max_heartrate ?? null,
         })),
       },
-      streams: { distance: thin("distance"), time: thin("time"), speed: thin("velocity_smooth"), hr: thin("heartrate"), alt: thin("altitude") },
+      streams: { distance: thin("distance"), time: thin("time"), speed: thin("velocity_smooth"), hr: thin("heartrate"), alt: thin("altitude"), cad: thin("cadence") },
     });
   } catch (e) {
     return json({ error: String(e) }, 500);

@@ -61,6 +61,7 @@ svg.ln{width:100%;height:110px;display:block}
 .scrub .vl{position:absolute;top:0;bottom:0;width:0;border-left:1.5px solid var(--ink);opacity:.55;pointer-events:none;display:none}
 .card h2 .rv{float:right;font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink)}
 .card h2 .rv.h{color:var(--coral)}
+.card h2 .rv.c{color:var(--slate)}
 .hint{font-size:11px;color:var(--ink300);margin:-8px 0 12px}
 .dot{width:8px;height:8px;border-radius:50%;flex:none}
 .act .main{flex:1;min-width:0}
@@ -201,6 +202,7 @@ function scrubAt(clientX,el){
   var p=document.getElementById("rv-p"), h=document.getElementById("rv-h");
   if(p) p.textContent=km[i].toFixed(2)+" km"+(t!=null?" \u00b7 "+hms(t):"")+" \u00b7 "+(v>0 ? (SCRUB.isRide ? (v*3.6).toFixed(1)+" km/h" : pace(v)+"/km") : "\u2013");
   if(h && SCRUB.hr) h.textContent=(SCRUB.hr[i]!=null?Math.round(SCRUB.hr[i])+" bpm":"\u2013");
+  var c=document.getElementById("rv-c"); if(c && SCRUB.cad) c.textContent=(SCRUB.cad[i]!=null?Math.round(SCRUB.cad[i])+(SCRUB.isRide?" rpm":" spm"):"\u2013");
 }
 function wireScrub(){
   document.querySelectorAll(".scrub").forEach(function(el){
@@ -229,9 +231,13 @@ function runHtml(j){
     var ys=sp.map(function(v){ if(!(v>0)) return null; return isRide ? v*3.6 : Math.min(1000/v, 1000/med*1.7); });
     var vals=ys.filter(function(v){return v!=null;}), lo=Math.min.apply(null,vals), hi=Math.max.apply(null,vals);
     var fmt=function(v){ return isRide ? v.toFixed(0)+" km/h" : paceStr(v)+"/km"; };
-    SCRUB={km:km,speed:sp,hr:st.hr||null,time:st.time||null,isRide:isRide};
+    var cad=st.cad ? st.cad.map(function(v){ return v>0 ? (isRide?v:v*2) : null; }) : null;
+    SCRUB={km:km,speed:sp,hr:st.hr||null,cad:cad,time:st.time||null,isRide:isRide};
     out+='<div class="hint">Drag across a chart to read any point.</div><div class="card"><h2>'+(isRide?"Speed":"Pace")+'<span class="rv" id="rv-p"></span></h2><div class="scrub">'+lineChart(km,ys,"var(--mint600)",!isRide)+'<div class="vl"></div></div><div class="cl"><span>0 km · '+(isRide?"slowest ":"slowest ")+fmt(isRide?lo:hi)+'</span><span>fastest '+fmt(isRide?hi:lo)+' · '+km[km.length-1].toFixed(1)+' km</span></div></div>';
     if(st.hr){ var hv=st.hr.filter(function(v){return v!=null;}); out+='<div class="card"><h2>Heart rate<span class="rv h" id="rv-h"></span></h2><div class="scrub">'+lineChart(km,smooth(st.hr,2),"var(--coral)",false)+'<div class="vl"></div></div><div class="cl"><span>min '+Math.min.apply(null,hv)+' bpm</span><span>max '+Math.max.apply(null,hv)+' bpm</span></div></div>'; }
+    if(cad){ var cv=cad.filter(function(v){ return v!=null; }); if(cv.length>10){ var cs=cv.slice().sort(function(x,y){return x-y;}), cmed=cs[Math.floor(cs.length/2)], cu=isRide?"rpm":"spm";
+      var cy=smooth(cad.map(function(v){ return v==null ? null : Math.max(v, cmed*0.6); }),3);
+      out+='<div class="card"><h2>Cadence<span class="rv c" id="rv-c"></span></h2><div class="scrub">'+lineChart(km,cy,"var(--slate)",false)+'<div class="vl"></div></div><div class="cl"><span>avg '+Math.round(cv.reduce(function(x,y){return x+y;},0)/cv.length)+' '+cu+'</span><span>max '+Math.round(cs[cs.length-1])+' '+cu+'</span></div></div>'; } }
   }
 
   // laps (only when they aren't just the automatic 1 km laps)
