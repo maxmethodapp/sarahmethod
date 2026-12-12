@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sarah · Analysis · METHOD.</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --paper:#F5F0E8; --bone:#FFFFFF; --ink:#15191A;
+  --mint:#49BBA0; --mint600:#2E8A75; --mint700:#1F5C4E; --mint100:#E5F1EC; --mint200:#C8E6DC;
+  --ink100:#EDEBE7; --ink200:#D5D2CC; --ink300:#A8ACA8; --ink400:#6E726F; --ink500:#3E4341; --ink600:#2A2E2D;
+  --amber:#E0A24A; --coral:#D77559; --slate:#5B7B85;
+  --body:'DM Sans',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+  --shadow:0 1px 2px rgba(21,25,26,.03),0 6px 18px rgba(21,25,26,.035);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:720px;margin:0 auto;padding:18px 16px 60px}
+.tnum{font-family:var(--mono);font-variant-numeric:tabular-nums}
+h1{font-size:19px;font-weight:700;margin:0}
+.sub{color:var(--ink400);font-size:12.5px;margin-top:2px}
+a{color:var(--mint600);text-decoration:none}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+.btn{font-family:var(--body);font-size:12.5px;font-weight:600;border:1px solid var(--ink200);background:var(--bone);color:var(--ink600);border-radius:999px;padding:7px 14px;cursor:pointer}
+.btn.pri{background:var(--mint600);border-color:var(--mint600);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.row2{display:flex;gap:8px;flex-wrap:wrap}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.tile{background:var(--bone);border-radius:14px;box-shadow:var(--shadow);padding:12px 12px 11px}
+.tile .n{font-family:var(--mono);font-size:21px;font-weight:600;letter-spacing:-.01em}
+.tile .l{font-size:11px;color:var(--ink400);margin-top:1px}
+.card{background:var(--bone);border-radius:16px;box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
+.card h2{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink400);margin:0 0 12px}
+.chart{display:flex;align-items:flex-end;gap:7px;min-height:118px}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;min-width:0}
+.bar .col{width:100%;max-width:44px;background:var(--mint200);border-radius:5px 5px 0 0;min-height:4px}
+.bar .col.now{background:var(--mint600)}
+.bar .wk{font-size:9.5px;color:var(--ink300);font-family:var(--mono);white-space:nowrap}
+.bar .km{font-size:9.5px;color:var(--ink500);font-family:var(--mono)}
+.log{display:flex;flex-direction:column}
+.act{display:flex;gap:11px;align-items:center;padding:11px 0;border-top:1px solid var(--ink100)}
+.act:first-child{border-top:0}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.act .main{flex:1;min-width:0}
+.act .nm{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act .dt{font-size:11.5px;color:var(--ink400);font-family:var(--mono)}
+.act .stat{text-align:right;font-family:var(--mono);font-size:12px;color:var(--ink600);white-space:nowrap}
+.act .stat .hr{color:var(--coral)}
+.empty{text-align:center;color:var(--ink400);padding:30px 10px}
+.empty p{margin:0 0 14px}
+#gate{max-width:360px;margin:12vh auto 0;padding:0 20px}
+#gate input{width:100%;padding:11px 13px;border:1px solid var(--ink200);border-radius:11px;font-size:15px;font-family:var(--body);margin-bottom:9px;background:var(--bone)}
+#gate .btn{width:100%;padding:11px;justify-content:center;display:block}
+.err{color:var(--coral);font-size:12.5px;min-height:16px;margin:2px 0 8px}
+.muted{color:var(--ink400);font-size:11.5px}
+</style>
+</head>
+<body>
+
+<div id="gate" hidden>
+  <h1 style="margin-bottom:4px">Analysis</h1>
+  <div class="sub" style="margin-bottom:16px">Sign in to view training.</div>
+  <form id="gf">
+    <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+    <input id="pass" type="password" placeholder="Password" autocomplete="current-password" required>
+    <div class="err" id="ge"></div>
+    <button class="btn pri" type="submit" id="gb">Sign in</button>
+  </form>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <div class="top">
+    <div>
+      <h1>Training analysis</h1>
+      <div class="sub" id="who">Sarah Allen · <a href="/plan.html">plan</a></div>
+    </div>
+    <div class="row2" style="justify-content:flex-end">
+      <button class="btn" id="sync">Sync Strava</button>
+    </div>
+  </div>
+  <div id="body"></div>
+  <div class="muted" id="status" style="margin-top:4px"></div>
+</div>
+
+<script>
+var SB_URL="https://paoanyuhaolrumvgbhyq.supabase.co",
+    SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBhb2FueXVoYW9scnVtdmdiaHlxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2Njk0MjksImV4cCI6MjEwODI0NTQyOX0.owLPE7nzvMNY4XbIbQD82ZOo63hskWZ1lUVRT2VhdXY",
+    AKEY="method-sarah-auth", SKEY="method-sarah-strava",
+    FN=SB_URL+"/functions/v1/", STRAVA_PK="sb_publishable_n57UbES3yHcxk9RVKqucBg_xd3lmjLZ";
+
+// ---- auth (shared with plan.html via localStorage AKEY) ----
+var session=null;
+function loadSession(){ try{ session=JSON.parse(localStorage.getItem(AKEY)||sessionStorage.getItem(AKEY)||"null"); }catch(e){ session=null; } return session; }
+function storeSession(s,keep){ session=s; try{ localStorage.removeItem(AKEY); sessionStorage.removeItem(AKEY); if(s)(keep?localStorage:sessionStorage).setItem(AKEY,JSON.stringify(s)); }catch(e){} }
+function authHeaders(){ return {"apikey":SB_KEY,"Content-Type":"application/json"}; }
+function sbHeaders(){ return {"apikey":SB_KEY,"Authorization":"Bearer "+(session?session.access_token:SB_KEY),"Content-Type":"application/json"}; }
+function signIn(email,pw){ return fetch(SB_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:authHeaders(),body:JSON.stringify({email:email,password:pw})}).then(function(r){ return r.json().then(function(j){ if(!r.ok||!j.access_token) throw new Error(j.msg||j.error_description||"Couldn't sign in."); return {access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,email:(j.user&&j.user.email)||email}; }); }); }
+function refresh(){ if(!session||!session.refresh_token) return Promise.reject(); return fetch(SB_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:authHeaders(),body:JSON.stringify({refresh_token:session.refresh_token})}).then(function(r){ return r.json().then(function(j){ if(!r.ok||!j.access_token) throw new Error("refresh"); storeSession({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,email:session.email},true); }); }); }
+function ensureToken(){ if(!session) return Promise.reject(); if(Date.now()<session.expires_at-60000) return Promise.resolve(); return refresh(); }
+
+// ---- helpers ----
+function hms(sec){ sec=Math.max(0,Math.round(sec)); var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60; return (h?h+":"+String(m).padStart(2,"0"):String(m))+":"+String(s).padStart(2,"0"); }
+function paceStr(s){ s=Math.round(s); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+function d(s){ var p=s.split("-"); return new Date(p[0],p[1]-1,p[2]); }
+function addDays(dt,n){ var x=new Date(dt); x.setDate(x.getDate()+n); return x; }
+function ymd(dt){ return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0"); }
+function mondayOf(dt){ var x=new Date(dt); var dow=(x.getDay()+6)%7; return addDays(x,-dow); }
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var ZC={Run:"var(--mint600)",TrailRun:"var(--amber)",VirtualRun:"var(--mint600)",Ride:"var(--slate)",VirtualRide:"var(--slate)"};
+function sportLabel(s){ return ({Run:"Run",TrailRun:"Trail run",VirtualRun:"Treadmill",Ride:"Ride",VirtualRide:"Indoor ride"})[s]||s||"Session"; }
+
+var today=ymd(new Date());
+
+function setStatus(t){ document.getElementById("status").textContent=t||""; }
+
+function pullActuals(){
+  return ensureToken().then(function(){
+    return fetch(SB_URL+"/rest/v1/actuals?select=day,distance_km,moving_min,avg_pace_s,avg_hr,sport,name&order=day.desc",{headers:sbHeaders()});
+  }).then(function(r){ if(r.status===401){ storeSession(null); showGate(); throw new Error("401"); } if(!r.ok) throw new Error(r.status); return r.json(); });
+}
+
+function render(rows){
+  var body=document.getElementById("body");
+  if(!rows||!rows.length){
+    body.innerHTML='<div class="card"><div class="empty"><p>No activities synced yet.</p><button class="btn pri" id="sync2">Sync Strava now</button></div></div>';
+    var b=document.getElementById("sync2"); if(b) b.onclick=doSync;
+    return;
+  }
+  // summary (whole synced range)
+  var tk=0, tmin=0; rows.forEach(function(a){ tk+=(+a.distance_km||0); tmin+=(+a.moving_min||0); });
+  // weeks (last 8)
+  var byWeek={};
+  rows.forEach(function(a){ var wk=ymd(mondayOf(d(a.day))); (byWeek[wk]=byWeek[wk]||{km:0,min:0,n:0}); byWeek[wk].km+=(+a.distance_km||0); byWeek[wk].min+=(+a.moving_min||0); byWeek[wk].n++; });
+  var weeks=Object.keys(byWeek).sort().slice(-8);
+  var thisWk=ymd(mondayOf(new Date()));
+  var maxkm=Math.max.apply(null,weeks.map(function(w){return byWeek[w].km;}).concat([1]));
+  var bars=weeks.map(function(w){ var wd=byWeek[w], h=Math.round(6+wd.km/maxkm*86); var lbl=d(w).getDate()+" "+MON[d(w).getMonth()];
+    return '<div class="bar"><div class="km">'+wd.km.toFixed(0)+'</div><div class="col'+(w===thisWk?' now':'')+'" style="height:'+h+'px"></div><div class="wk">'+lbl+'</div></div>'; }).join('');
+
+  var log=rows.map(function(a){
+    var dd=d(a.day), datel=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][(dd.getDay()+6)%7]+" "+dd.getDate()+" "+MON[dd.getMonth()];
+    var stat=[]; if(a.distance_km) stat.push((+a.distance_km).toFixed(1)+" km"); if(a.moving_min) stat.push(hms(a.moving_min*60)); if(a.avg_pace_s) stat.push(paceStr(a.avg_pace_s)+"/km");
+    var hr=a.avg_hr?'<span class="hr">'+Math.round(a.avg_hr)+' bpm</span>':'';
+    return '<div class="act"><span class="dot" style="background:'+(ZC[a.sport]||'var(--ink300)')+'"></span>'+
+      '<div class="main"><div class="nm">'+(a.name||sportLabel(a.sport))+'</div><div class="dt">'+datel+' · '+sportLabel(a.sport)+'</div></div>'+
+      '<div class="stat">'+stat.join(" · ")+(hr?'<br>'+hr:'')+'</div></div>';
+  }).join('');
+
+  body.innerHTML=
+    '<div class="tiles">'+
+      '<div class="tile"><div class="n tnum">'+rows.length+'</div><div class="l">activities</div></div>'+
+      '<div class="tile"><div class="n tnum">'+tk.toFixed(0)+'</div><div class="l">km total</div></div>'+
+      '<div class="tile"><div class="n tnum">'+Math.round(tmin/60)+'<span style="font-size:13px">h</span></div><div class="l">moving time</div></div>'+
+    '</div>'+
+    '<div class="card"><h2>Weekly volume (km)</h2><div class="chart">'+bars+'</div></div>'+
+    '<div class="card"><h2>Activities</h2><div class="log">'+log+'</div></div>';
+}
+
+function load(){
+  document.getElementById("gate").hidden=true;
+  document.getElementById("app").hidden=false;
+  setStatus("Loading…");
+  pullActuals().then(function(rows){ render(rows); setStatus(rows.length?("Last synced day: "+rows[0].day):""); })
+    .catch(function(e){ if(String(e.message)!=="401"){ setStatus("Couldn't load — tap Sync Strava, or check you're signed in."); render([]); } });
+}
+
+function doSync(){
+  var btns=document.querySelectorAll("#sync,#sync2"); btns.forEach(function(b){b.disabled=true;});
+  setStatus("Syncing Strava…");
+  ensureToken().then(function(){
+    return fetch(FN+"strava-sync",{method:"POST",headers:{"apikey":STRAVA_PK,"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json"}});
+  }).then(function(r){ return r.json().catch(function(){return {};}); })
+  .then(function(res){ try{ localStorage.setItem(SKEY,"1"); }catch(e){}
+    if(res && res.error){ setStatus("Sync error: "+res.error); btns.forEach(function(b){b.disabled=false;}); return; }
+    return pullActuals().then(function(rows){ render(rows); setStatus((res&&res.synced!=null?res.synced+" days synced · ":"")+"up to date"); }); })
+  .catch(function(){ setStatus("Sync failed — check she's connected on the plan page."); document.querySelectorAll("#sync,#sync2").forEach(function(b){b.disabled=false;}); });
+}
+
+function showGate(){ document.getElementById("app").hidden=true; document.getElementById("gate").hidden=false; }
+
+document.getElementById("sync").onclick=doSync;
+document.getElementById("gf").addEventListener("submit",function(e){ e.preventDefault();
+  var b=document.getElementById("gb"); b.disabled=true; document.getElementById("ge").textContent="";
+  signIn(document.getElementById("email").value.trim(),document.getElementById("pass").value).then(function(s){ storeSession(s,true); load(); })
+    .catch(function(err){ document.getElementById("ge").textContent=err.message||"Couldn't sign in."; b.disabled=false; });
+});
+
+loadSession();
+if(session) load(); else showGate();
+</script>
+</body></html>
