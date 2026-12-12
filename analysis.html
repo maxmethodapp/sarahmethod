@@ -180,7 +180,7 @@ function openRun(row){
   body.innerHTML=head+'<div class="card"><div class="empty"><p>Loading run…</p></div></div>';
   setStatus("");
   fetchRun(row.day).then(function(j){ var cur=location.hash.slice(3); if(cur && cur!==row.day) return; body.innerHTML=head+runHtml(j); })
-  .catch(function(e){ var m=e.message==="nofn" ? "The run detail function (strava-activity) isn’t deployed yet." : e.message==="not connected" ? "Strava isn’t connected — connect it on the plan page." : "Couldn’t load this run ("+e.message+").";
+  .catch(function(e){ var m=(e.message==="nofn"||/fetch/i.test(e.message)) ? "The run detail function (strava-activity) isn’t deployed yet." : e.message==="not connected" ? "Strava isn’t connected — connect it on the plan page." : "Couldn’t load this run ("+e.message+").";
     body.innerHTML=head+'<div class="card"><div class="empty"><p>'+m+'</p></div></div>'; });
 }
 function tile(n,l){ return '<div class="tile"><div class="n tnum" style="font-size:18px">'+n+'</div><div class="l">'+l+'</div></div>'; }
