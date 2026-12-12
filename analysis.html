@@ -42,7 +42,20 @@ a{color:var(--mint600);text-decoration:none}
 .log{display:flex;flex-direction:column}
 .act{display:flex;gap:11px;align-items:center;padding:11px 0;border-top:1px solid var(--ink100)}
 .act:first-child{border-top:0}
-.act.hit{background:var(--mint100);border-radius:12px;border-top-color:transparent;padding-left:10px;padding-right:10px;margin:0 -10px}
+.act{color:inherit}
+.chev{color:var(--ink300);font-size:18px;flex:none}
+.back{display:inline-block;font-size:12.5px;font-weight:600;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+table.t{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
+table.t th{font-family:var(--body);font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink400);text-align:right;padding:0 0 7px}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t td{padding:7px 0;border-top:1px solid var(--ink100);text-align:right;white-space:nowrap}
+table.t td.b{width:34%;padding-left:10px;padding-right:10px}
+.pb{height:8px;border-radius:4px;background:var(--mint200)}
+.pb.f{background:var(--mint600)}
+.hrc{color:var(--coral)}
+.cl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--ink400);margin-top:4px}
+svg.ln{width:100%;height:110px;display:block}
 .dot{width:8px;height:8px;border-radius:50%;flex:none}
 .act .main{flex:1;min-width:0}
 .act .nm{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -144,9 +157,9 @@ function render(rows){
     var dd=d(a.day), datel=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][(dd.getDay()+6)%7]+" "+dd.getDate()+" "+MON[dd.getMonth()];
     var stat=[]; if(a.distance_km) stat.push((+a.distance_km).toFixed(1)+" km"); if(a.moving_min) stat.push(hms(a.moving_min*60)); if(a.avg_pace_s) stat.push(paceStr(a.avg_pace_s)+"/km");
     var hr=a.avg_hr?'<span class="hr">'+Math.round(a.avg_hr)+' bpm</span>':'';
-    return '<div class="act" id="d-'+a.day+'"><span class="dot" style="background:'+(ZC[a.sport]||'var(--ink300)')+'"></span>'+
+    return '<a class="act" href="#d-'+a.day+'"><span class="dot" style="background:'+(ZC[a.sport]||'var(--ink300)')+'"></span>'+
       '<div class="main"><div class="nm">'+(a.name||sportLabel(a.sport))+'</div><div class="dt">'+datel+' · '+sportLabel(a.sport)+'</div></div>'+
-      '<div class="stat">'+stat.join(" · ")+(hr?'<br>'+hr:'')+'</div></div>';
+      '<div class="stat">'+stat.join(" · ")+(hr?'<br>'+hr:'')+'</div><span class="chev">›</span></a>';
   }).join('');
 
   body.innerHTML=
@@ -157,15 +170,88 @@ function render(rows){
     '</div>'+
     '<div class="card"><h2>Weekly volume (km)</h2><div class="chart">'+bars+'</div></div>'+
     '<div class="card"><h2>Activities</h2><div class="log">'+log+'</div></div>';
-  focusHash();
 }
-function focusHash(){ var h=location.hash.slice(1); if(!h) return; var el=document.getElementById(h); if(!el) return; el.classList.add('hit'); setTimeout(function(){ el.scrollIntoView({block:'center'}); },60); }
 
+var ROWS=[], DETAIL={};
+function pace(v){ return v>0 ? paceStr(1000/v) : "–"; }
+function route(){
+  var h=location.hash.slice(1), day=h.indexOf("d-")===0?h.slice(2):"";
+  var row=day && ROWS.filter(function(r){ return r.day===day; })[0];
+  if(row){ openRun(row); window.scrollTo(0,0); } else { render(ROWS); setStatus(ROWS.length?("Last synced day: "+ROWS[0].day):""); }
+}
+window.addEventListener("hashchange",route);
+function fetchRun(day){
+  if(DETAIL[day]) return Promise.resolve(DETAIL[day]);
+  return ensureToken().then(function(){ return fetch(FN+"strava-activity",{method:"POST",headers:{"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({day:day})}); })
+    .then(function(r){ if(r.status===404 && !(r.headers.get("content-type")||"").includes("json")) throw new Error("nofn"); return r.json(); })
+    .then(function(j){ if(j && j.code==="NOT_FOUND") throw new Error("nofn"); if(!j||!j.ok) throw new Error((j&&j.error)||"failed"); DETAIL[day]=j; return j; });
+}
+function lineChart(xs,ys,color,invert){
+  var pts=[]; for(var i=0;i<ys.length;i++) if(ys[i]!=null && isFinite(ys[i])) pts.push([xs[i],ys[i]]);
+  if(pts.length<3) return "";
+  var x0=pts[0][0], x1=pts[pts.length-1][0], lo=Infinity, hi=-Infinity;
+  pts.forEach(function(p){ if(p[1]<lo) lo=p[1]; if(p[1]>hi) hi=p[1]; });
+  if(hi===lo) hi=lo+1;
+  var W=600,H=110,P=4;
+  var path=pts.map(function(p,i){ var x=P+(p[0]-x0)/(x1-x0||1)*(W-2*P), t=(p[1]-lo)/(hi-lo), y=invert ? P+t*(H-2*P) : H-P-t*(H-2*P); return (i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1); }).join(" ");
+  return '<svg class="ln" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
+}
+function smooth(a,k){ var o=[]; for(var i=0;i<a.length;i++){ var s=0,n=0; for(var j=Math.max(0,i-k);j<=Math.min(a.length-1,i+k);j++){ if(a[j]!=null){ s+=a[j]; n++; } } o.push(n?s/n:null); } return o; }
+function openRun(row){
+  var body=document.getElementById("body"), dd=d(row.day);
+  var datel=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][(dd.getDay()+6)%7]+" "+dd.getDate()+" "+MON[dd.getMonth()];
+  var head='<a class="back" href="#">‹ All activities</a><h1 style="margin-bottom:2px">'+(row.name||sportLabel(row.sport))+'</h1><div class="sub" style="margin-bottom:14px">'+datel+' · '+sportLabel(row.sport)+'</div>';
+  body.innerHTML=head+'<div class="card"><div class="empty"><p>Loading run…</p></div></div>';
+  setStatus("");
+  fetchRun(row.day).then(function(j){ if(location.hash.slice(3)!==row.day) return; body.innerHTML=head+runHtml(j); })
+  .catch(function(e){ var m=e.message==="nofn" ? "The run detail function (strava-activity) isn’t deployed yet." : e.message==="not connected" ? "Strava isn’t connected — connect it on the plan page." : "Couldn’t load this run ("+e.message+").";
+    body.innerHTML=head+'<div class="card"><div class="empty"><p>'+m+'</p></div></div>'; });
+}
+function tile(n,l){ return '<div class="tile"><div class="n tnum" style="font-size:18px">'+n+'</div><div class="l">'+l+'</div></div>'; }
+function runHtml(j){
+  var a=j.activity, st=j.streams||{}, isRide=/Ride/.test(a.sport||"");
+  var spd=function(v){ return isRide ? (v*3.6).toFixed(1)+" km/h" : pace(v)+"/km"; };
+  var tiles=[ tile((a.distance/1000).toFixed(2)+'<span style="font-size:12px"> km</span>',"distance"), tile(hms(a.moving_time),"moving time"), tile(spd(a.avg_speed),isRide?"avg speed":"avg pace") ];
+  if(a.avg_hr) tiles.push(tile(Math.round(a.avg_hr)+'<span style="font-size:12px"> bpm</span>',"avg HR"));
+  if(a.max_hr) tiles.push(tile(Math.round(a.max_hr)+'<span style="font-size:12px"> bpm</span>',"max HR"));
+  if(a.elev_gain!=null) tiles.push(tile(Math.round(a.elev_gain)+'<span style="font-size:12px"> m</span>',"elevation"));
+  if(a.avg_cadence && !isRide) tiles.push(tile(Math.round(a.avg_cadence*2)+'<span style="font-size:12px"> spm</span>',"cadence"));
+  if(a.max_speed) tiles.push(tile(spd(a.max_speed),isRide?"max speed":"best pace"));
+  if(a.elapsed_time && a.elapsed_time-a.moving_time>30) tiles.push(tile(hms(a.elapsed_time),"elapsed"));
+  var out='<div class="stats">'+tiles.join("")+'</div>';
+
+  // charts
+  if(st.distance && st.speed){
+    var km=st.distance.map(function(m){ return m/1000; });
+    var sp=smooth(st.speed,4), med=sp.filter(function(v){return v>0;}).sort(function(x,y){return x-y;}); med=med[Math.floor(med.length/2)]||1;
+    var ys=sp.map(function(v){ if(!(v>0)) return null; return isRide ? v*3.6 : Math.min(1000/v, 1000/med*1.7); });
+    var vals=ys.filter(function(v){return v!=null;}), lo=Math.min.apply(null,vals), hi=Math.max.apply(null,vals);
+    var fmt=function(v){ return isRide ? v.toFixed(0)+" km/h" : paceStr(v)+"/km"; };
+    out+='<div class="card"><h2>'+(isRide?"Speed":"Pace")+'</h2>'+lineChart(km,ys,"var(--mint600)",!isRide)+'<div class="cl"><span>0 km · '+(isRide?"slowest ":"slowest ")+fmt(isRide?lo:hi)+'</span><span>fastest '+fmt(isRide?hi:lo)+' · '+km[km.length-1].toFixed(1)+' km</span></div></div>';
+    if(st.hr){ var hv=st.hr.filter(function(v){return v!=null;}); out+='<div class="card"><h2>Heart rate</h2>'+lineChart(km,smooth(st.hr,2),"var(--coral)",false)+'<div class="cl"><span>min '+Math.min.apply(null,hv)+' bpm</span><span>max '+Math.max.apply(null,hv)+' bpm</span></div></div>'; }
+  }
+
+  // laps (only when they aren't just the automatic 1 km laps)
+  var laps=a.laps||[], auto=laps.slice(0,-1).every(function(l){ return l.distance>985 && l.distance<1015; });
+  if(laps.length>1 && !auto){
+    out+='<div class="card"><h2>Laps</h2><table class="t"><tr><th>Lap</th><th>Dist</th><th>Time</th><th>'+(isRide?"Speed":"Pace")+'</th><th>HR</th></tr>'+laps.map(function(l,i){
+      return '<tr><td>'+(i+1)+'</td><td>'+(l.distance>=1000?(l.distance/1000).toFixed(2)+" km":Math.round(l.distance)+" m")+'</td><td>'+hms(l.moving_time)+'</td><td>'+spd(l.avg_speed)+'</td><td class="hrc">'+(l.avg_hr?Math.round(l.avg_hr):"–")+'</td></tr>'; }).join("")+'</table></div>';
+  }
+  // km splits
+  var sp2=(a.splits||[]).filter(function(x){ return x.distance>50; });
+  if(sp2.length){
+    var best=Math.max.apply(null,sp2.map(function(x){return x.avg_speed||0;}))||1, full=sp2.filter(function(x){return x.distance>900;}), top=full.length?Math.max.apply(null,full.map(function(x){return x.avg_speed;})):0;
+    out+='<div class="card"><h2>Splits (per km)</h2><table class="t"><tr><th>Km</th><th>'+(isRide?"Speed":"Pace")+'</th><th></th><th>HR</th><th>Elev</th></tr>'+sp2.map(function(x){
+      var part=x.distance<900, w=Math.max(8,Math.round(Math.pow((x.avg_speed||0)/best,3)*100));
+      return '<tr><td>'+(part?(x.distance/1000).toFixed(2):x.km)+'</td><td>'+spd(x.avg_speed)+'</td><td class="b"><div class="pb'+(!part&&x.avg_speed===top?' f':'')+'" style="width:'+w+'%"></div></td><td class="hrc">'+(x.avg_hr?Math.round(x.avg_hr):"–")+'</td><td>'+(x.elev!=null?(x.elev>0?"+":"")+Math.round(x.elev)+" m":"–")+'</td></tr>'; }).join("")+'</table></div>';
+  }
+  return out;
+}
 function load(){
   document.getElementById("gate").hidden=true;
   document.getElementById("app").hidden=false;
   setStatus("Loading…");
-  pullActuals().then(function(rows){ render(rows); setStatus(rows.length?("Last synced day: "+rows[0].day):""); })
+  pullActuals().then(function(rows){ ROWS=rows||[]; route(); })
     .catch(function(e){ if(String(e.message)!=="401"){ setStatus("Couldn't load — tap Sync Strava, or check you're signed in."); render([]); } });
 }
 
@@ -177,7 +263,7 @@ function doSync(){
   }).then(function(r){ return r.json().catch(function(){return {};}); })
   .then(function(res){ try{ localStorage.setItem(SKEY,"1"); }catch(e){}
     if(res && res.error){ setStatus(res.error==="not connected" ? "Strava isn't connected yet \u2014 open the plan page and tap Connect Strava." : "Sync error: "+res.error); btns.forEach(function(b){b.disabled=false;}); return; }
-    return pullActuals().then(function(rows){ render(rows); setStatus((res&&res.synced!=null?res.synced+" days synced · ":"")+"up to date"); }); })
+    return pullActuals().then(function(rows){ ROWS=rows||[]; DETAIL={}; route(); btns.forEach(function(b){b.disabled=false;}); setStatus((res&&res.synced!=null?res.synced+" days synced · ":"")+"up to date"); }); })
   .catch(function(){ setStatus("Sync failed — check she's connected on the plan page."); document.querySelectorAll("#sync,#sync2").forEach(function(b){b.disabled=false;}); });
 }
 
